@@ -134,8 +134,17 @@ func main() {
 				break
 			}
 
-			opponents = append(opponents, input)
-			fmt.Printf("   Ajoute: %s\n", input)
+			if strings.Contains(input, ":") {
+				parts := strings.Split(input, ":")
+				if len(parts) == 2 && len(parts[1]) > 0 {
+					opponents = append(opponents, input)
+					fmt.Printf("   Adversaire ajoute: %s\n", input)
+				} else {
+					fmt.Printf("   Format invalide. Utilisez: ip:port (ex: localhost:8081)\n")
+				}
+			} else {
+				fmt.Printf("   Format invalide. Utilisez: ip:port (ex: localhost:8081)\n")
+			}
 		}
 	}
 

@@ -25,6 +25,7 @@ type TUI struct {
 	specialShots    int
 	notifications   []string
 	notifMu         sync.Mutex
+	localAddress    string
 }
 
 func NewTUI(gameState *game.GameState) *TUI {
@@ -35,6 +36,7 @@ func NewTUI(gameState *game.GameState) *TUI {
 		lastMessages:  make([]string, 0),
 		specialShots:  3,
 		notifications: make([]string, 0),
+		localAddress:  gameState.Profile.Address,
 	}
 }
 
@@ -252,6 +254,7 @@ func (t *TUI) ProcessCommand(input string) {
 	
 	case "actualiser", "refresh", "r":
 		t.updateOpponents()
+		t.updateMessages()
 		t.AddNotification("Affichage actualise")
 	
 	case "aide", "help", "h", "?":
@@ -467,30 +470,26 @@ func (t *TUI) updateOpponents() {
 
 func (t *TUI) updateMessages() {
 	t.mu.RLock()
-	addresses := make([]string, 0, len(t.gameState.Opponents))
-	for addr := range t.gameState.Opponents {
-		addresses = append(addresses, addr)
-	}
+	myName := t.gameState.Profile.Name
+	localAddr := t.localAddress
 	t.mu.RUnlock()
 	
-	for _, addr := range addresses {
-		messages, err := t.client.GetMessages(addr)
-		if err == nil {
-			for _, msg := range messages {
-				if msg.To == t.gameState.Profile.Name {
-					displayMsg := fmt.Sprintf("[%s -> Vous] %s", msg.From, msg.Content)
-					alreadyExists := false
-					for _, existing := range t.lastMessages {
-						if existing == displayMsg {
-							alreadyExists = true
-							break
-						}
+	messages, err := t.client.GetMessages(localAddr)
+	if err == nil {
+		for _, msg := range messages {
+			if msg.To == myName {
+				displayMsg := fmt.Sprintf("[%s -> Vous] %s", msg.From, msg.Content)
+				alreadyExists := false
+				for _, existing := range t.lastMessages {
+					if existing == displayMsg {
+						alreadyExists = true
+						break
 					}
-					if !alreadyExists {
-						t.lastMessages = append(t.lastMessages, displayMsg)
-						if len(t.lastMessages) > 5 {
-							t.lastMessages = t.lastMessages[len(t.lastMessages)-5:]
-						}
+				}
+				if !alreadyExists {
+					t.lastMessages = append(t.lastMessages, displayMsg)
+					if len(t.lastMessages) > 5 {
+						t.lastMessages = t.lastMessages[len(t.lastMessages)-5:]
 					}
 				}
 			}
